@@ -1,0 +1,113 @@
+% MS&E 226 Project Part 2: Inference and Causality. Due 2026-12-02, 11:59 PM PT (Gradescope).
+% Limits: <= 4 pages of text, >= single spaced, 11pt Times, >= 1in margins, + at most 1 page of figures only.
+% Rubric: each part is graded on correctness AND on whether a reader can follow what we did, why, and what we found.
+% Red \TODO notes are placeholders; each names its owner and page budget. Delete each one when filled.
+% Every number must come from a CSV written by scripts/ (see the Part 2 plan doc). Before submitting: \showtodosfalse.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{mathptmx}            % Times
+\usepackage[T1]{fontenc}
+\usepackage{booktabs,tabularx,graphicx,xcolor,enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{3pt}\setlength{\parindent}{0pt}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-1.6ex \@plus -.5ex \@minus -.2ex}{0.8ex \@plus .2ex}{\normalfont\large\bfseries}}
+\makeatother
+
+\newif\ifshowtodos \showtodostrue
+\newcommand{\TODO}[1]{\ifshowtodos{\color{red}\textbf{[TODO: #1]}}\fi}
+
+\title{\vspace{-1.8cm}MS\&E 226 Project Part 2: Inference and Causality for Nursing Home Inspection Deficiencies}
+\author{Emily Chan \and Alex Liu \and Evy Shen}
+\date{\vspace{-0.6cm}December 2026}
+
+\begin{document}
+\sloppy
+\maketitle
+\vspace{-0.9cm}
+
+% Shared conventions (fill once the spec is frozen; reuse these exact words everywhere):
+% outcome = Rating Cycle 1 Total Number of Health Deficiencies (count); dev n = 11,717; holdout n = ____;
+% inference model = OLS, spec in src/inference.py (tag spec-freeze); alpha = 0.05 two-sided; HC3 robust SEs.
+
+% ======================================================================
+\section{Prediction on the holdout set}
+% Owner: Emily. Budget ~0.3 page. Source: results/holdout/prediction.csv (scripts/07_holdout_prediction.py).
+% Lead with the numbers, then compare with Part 1 CV, then 1-2 sentences on why they differ (winner's curse, Lecture 3;
+% selection on dev, Lecture 4). Keep the saved Part 1 pipeline unchanged.
+\TODO{Emily: holdout RMSE and MAE for the saved lasso pipeline and for the dev-mean baseline; compare with Part 1 CV (lasso 5.904 $\pm$ 0.104 RMSE, 4.199 MAE; baseline 8.065, 5.870); explain the difference.}
+
+% Optional compact table if space allows:
+% \begin{table}[!ht]\centering\footnotesize
+% \begin{tabular}{lcccc}\toprule
+%  & \multicolumn{2}{c}{Part 1 CV (dev)} & \multicolumn{2}{c}{Holdout} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+% Model & RMSE & MAE & RMSE & MAE \\ \midrule
+% Lasso, set 2 (saved pipeline) & 5.904 & 4.199 & ____ & ____ \\
+% Baseline (dev mean) & 8.065 & 5.870 & ____ & ____ \\ \bottomrule
+% \end{tabular}\caption{Prediction error, in deficiencies.}\end{table}
+
+% ======================================================================
+\section{Inference}
+\textbf{Model.} \TODO{Evy: 2--3 sentences. OLS on the frozen spec (list variable groups), why OLS rather than the lasso winner (SEs exist only for M-estimators, Lecture 9), why fewer columns than set 2 (collinearity), missing-data rule and complete-case n, HC3 SEs (Lecture 9).}
+
+\textbf{(a) Development data.} % Owner: Evy. Budget ~0.6 page. Source: results/inference/dev_coefficients.csv.
+\TODO{Evy: threshold (alpha = 0.05, two-sided, HC3); how many coefficients are significant; what significance means \emph{in words} for these coefficients; focus on the 3--5 most practically meaningful, each converted to a realistic change in deficiencies. State indicators: one sentence.}
+
+% Main coefficient table (dev and holdout side by side keeps 3(a) and 3(b) compact). Same 6-8 coefficients as the figure.
+\begin{table}[!ht]\centering\footnotesize
+\begin{tabular}{lcccccc}\toprule
+ & \multicolumn{3}{c}{Development ($n=$ \underline{\hspace{1.5em}})} & \multicolumn{3}{c}{Holdout ($n=$ \underline{\hspace{1.5em}})} \\ \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Coefficient (units) & Estimate & 95\% CI (HC3) & $p$ & Estimate & 95\% CI (HC3) & $p$ \\ \midrule
+\TODO{row} & & & & & & \\
+\bottomrule
+\end{tabular}
+\caption{OLS coefficients for the frozen specification, HC3 robust standard errors. State indicators included as controls, not shown. \TODO{finalize}}
+\end{table}
+
+\textbf{(b) Holdout data.} % Owner: Emily. Budget ~0.4 page. Source: results/holdout/coefficients.csv, comparison.csv.
+\TODO{Emily: compare estimates, CIs and significance with (a). CIs about twice as wide (holdout is a quarter the size). Separate lost power from a genuinely different estimate; explain the 3--5 most meaningful differences (sampling noise, post-selection on dev, sample quirks).}
+
+\textbf{(c) Bootstrap.} % Owner: Alex. Budget ~0.4 page. Source: results/inference/bootstrap_cis.csv.
+\TODO{Alex: case bootstrap and block bootstrap by chain, B = 10,000, seed 226 (Lecture 10); compare with conventional and HC3 CIs (width ratios); which CI we would report to the agency and \emph{because} why; normal vs.\ percentile.}
+
+\textbf{(d) Multiple testing.} % Owner: Alex. Budget ~0.35 page. Source: results/inference/multiple_testing.csv.
+\TODO{Alex: Bonferroni and Benjamini--Hochberg at 0.05; state m and the family (substantive coefficients vs.\ all); which coefficients lose significance; whether we would correct for the agency, and why.}
+
+\textbf{(e) Post-selection inference.} % Owner: Evy. Budget ~0.3 page.
+\TODO{Evy: the choices made after looking at dev data (outcome, leakage list, feature sets, transformations, dropped near-duplicates, which coefficients to discuss); why dev $p$-values are too small and CIs too narrow (Lecture 4's hypothetical example); mitigation: spec frozen before the holdout, and 3(b) is a sample-splitting check.}
+
+% ======================================================================
+\section{Stakeholder guidance}
+\textbf{(a) What the inference means for the agency.} % Owner: Emily. Budget ~0.35 page.
+\TODO{Emily: for the 2--3 key coefficients, statistical and practical significance in the agency's terms (same realistic-change convention as 3(a)); which decisions this supports.}
+
+\textbf{(b) A relationship where causality matters.} % Owner: Emily. Budget ~0.25 page.
+\TODO{Emily: recommended: nurse staffing hours $\rightarrow$ deficiencies. What the agency would do if causal (push staffing requirements) vs.\ only correlated (use staffing as a flag of where to look).}
+
+\textbf{(c) Does the evidence support a causal reading?} % Owner: Emily. Budget ~0.5 page. Verdict first.
+\TODO{Emily: verdict first. \emph{Confounding} (case mix, ownership, chain management, state); \emph{reverse causality / timing} (staffing measured after many inspections); \emph{selection} (only currently certified facilities); \emph{measurement} (self-reported staffing, inspector strictness). Use our variables and numbers.}
+
+\textbf{(d) Data that would strengthen a causal claim.} % Owner: Emily. Budget ~0.25 page.
+\TODO{Emily: specific data or designs and feasibility of each: staffing measured before each inspection (panel of past CMS files); state minimum-staffing laws as a natural experiment (difference-in-differences); random assignment of inspection teams; randomized staffing (infeasible).}
+
+% ======================================================================
+\section{AI use}
+\textbf{(a) Tools.} \TODO{Evy (compile): every tool and version used by each member.}
+
+\textbf{(b) Where AI helped and where it didn't.} \TODO{Each member: 1--3 tasks AI helped with, 1--3 it didn't; one concrete AI contribution you verified, corrected or rejected, and how you assessed it. Must be true.}
+
+% ======================================================================
+\section{Code}
+\TODO{Evy: tag the final commit part2, push, and link the frozen zip: https://github.com/evyshen/mse226-project/archive/refs/tags/part2.zip (check that it downloads).} Repository: \url{https://github.com/evyshen/mse226-project}; run order in \texttt{README.md}.
+
+% ======================================================================
+\clearpage
+\section*{Figures}
+% Owner: Alex. Source: figures/fig2.pdf (scripts/12_figures_part2.py). Same 6-8 coefficients as Table 2.
+\begin{figure}[h]\centering
+% \includegraphics[width=\linewidth]{figures/fig2.pdf}
+\TODO{Alex: coefficient plot: for each key coefficient, estimate and 95\% CI under conventional, HC3, block bootstrap (dev) and HC3 (holdout).}
+\caption{\TODO{caption}}
+\end{figure}
+\end{document}
