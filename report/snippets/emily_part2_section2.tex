@@ -1,0 +1,46 @@
+% Part 2, Section 2 (Emily). Every number comes from results/holdout/prediction.csv
+% (written by scripts/07_holdout_prediction.py) and results/cv_results.csv.
+% Lines marked % JUDGMENT are interpretations for Emily to review and rewrite in her own words.
+
+\section{Prediction on the holdout set}
+
+The saved Part 1 pipeline (lasso on feature set 2) predicts new facilities as accurately as
+cross-validation (CV) estimated: its holdout RMSE is 5.74 deficiencies against a CV estimate of
+5.90, and its mean absolute error (MAE) is 4.14 against 4.20 (Table~\ref{tab:holdout}). For the
+agency, predictions for facilities the model has never seen are off by about four deficiencies
+on average. % JUDGMENT
+We apply the unchanged pipeline once to the 2,930 holdout facilities with a recorded outcome;
+8 of the 2,938 have no cycle 1 inspection.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcccc}
+\hline
+Model & Holdout RMSE & Holdout MAE & CV RMSE (mean $\pm$ SD) & CV MAE \\
+\hline
+Lasso, feature set 2 (final) & 5.74 & 4.14 & 5.90 $\pm$ 0.10 & 4.20 \\
+Baseline (development mean, 9.17) & 7.88 & 5.84 & 8.07 $\pm$ 0.18 & 5.87 \\
+\hline
+\end{tabular}
+\caption{Prediction error of the saved Part 1 pipeline on 2,930 held-out facilities, next to its
+five-fold CV estimate on the development data. Errors are in health deficiencies per facility;
+SD is the standard deviation across the five CV folds. The baseline predicts the development
+mean, 9.17, for every facility.}
+\label{tab:holdout}
+\end{table}
+
+The holdout facilities, not the model, account for the slightly lower error. The baseline cannot
+overfit, yet its RMSE also falls, from 8.07 to 7.88, so these facilities are slightly easier to
+predict for any model. % JUDGMENT
+Its MAE barely moves (5.87 to 5.84), which suggests the holdout contains fewer facilities with
+extreme deficiency counts, since RMSE weights large errors more heavily than MAE does. % JUDGMENT
+Relative to the baseline, the lasso cuts RMSE by 27\% in both CV and the holdout.
+
+Both gaps fall within ordinary sampling variation. Each CV fold holds about 2,340 facilities,
+close to the holdout's 2,930, so the fold-to-fold standard deviation of RMSE measures how much
+one sample of this size varies. The holdout gaps, 0.16 for the lasso and 0.19 for the baseline,
+are one to two of those standard deviations (0.10 and 0.18). % JUDGMENT
+A model chosen as the best of several often scores worse on new data than in CV. Ours does not,
+because we tuned the lasso penalty inside each training fold and the lasso tied with OLS, so
+choosing between them added little optimism. % JUDGMENT
