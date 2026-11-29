@@ -117,3 +117,19 @@ python scripts/04_final_model.py
 ```
 
 Tested with Python 3.10.12, pandas 2.3.3, numpy 2.2.6, scikit-learn 1.7.2, scipy 1.15.3. `GroupKFold(shuffle=...)` needs scikit-learn 1.6 or later.
+
+---
+
+# Part 2: inference spec (Evy, frozen 2026-11-29, tag `spec-freeze`)
+
+Chosen on development data only, before any holdout regression. Code: `src/inference.py`. Results:
+`results/inference/dev_coefficients.csv`, `dev_practical_effects.csv`, `dev_fit_summary.json` (`scripts/08_inference_dev.py`).
+
+| # | Decision | Alternatives | Rationale |
+|---|---|---|---|
+| I1 | OLS on the Part 1 outcome (deficiency count, original scale) | Lasso (the Part 1 winner); log(1+Y) | Standard errors and p-values exist for M-estimators like OLS, but not for lasso or random forests (L9, limitation 3). The handout allows a model that isn't the best predictor. Keeping the original scale makes coefficients read in deficiencies, and the log-target models predicted worse in Part 1. |
+| I2 | 9 numeric terms: prior-cycle deficiencies, nurse hours, RN share, nursing turnover, RN turnover, administrator departures, log beds, case mix, occupancy. Plus ownership (3 levels), chain, recent ownership change, urban, and state indicators | All 35 set-2 columns | Set 2 has near-duplicates (r up to 0.98), which make coefficients unstable and uninterpretable (collinearity, L2 appendix; Alex's 5c). Only one history variable is kept (the count, matching the outcome's units). The largest pairwise \|r\| in the spec is 0.66 (nursing vs RN turnover). |
+| I3 | State indicators as controls (baseline = most frequent state, OH), not interpreted | Drop state | State absorbs differences in inspector strictness, which would otherwise confound every other coefficient. |
+| I4 | Complete cases on the spec columns: n = 9,580 of 11,717 (81.8%) | Median imputation plus indicators (as in Part 1) | Imputed values understate uncertainty. Caveat: kept rows are 75.5% for-profit vs 66.0% of dropped rows; mean outcome is similar (9.15 vs 9.27). |
+| I5 | HC3 robust SEs, alpha = 0.05 two-sided | Conventional SEs | L9: "always use robust standard errors." HC3 SEs average 1.20x conventional for the non-state terms. Occupancy is significant with conventional SEs (SE 0.29) but not with HC3 (SE 0.81). |
+| I6 | Practical size: 25th->75th percentile change for numeric terms, 0->1 for indicators | 1 SD | Percentiles are robust to the skewed variables (prior deficiencies, turnover) and easy to explain to the agency. Emily's 4(a) uses the same convention. |

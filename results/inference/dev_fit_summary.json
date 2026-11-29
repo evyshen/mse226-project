@@ -1,0 +1,16 @@
+{
+  "n_complete_case": 9580,
+  "n_dev_with_outcome": 11717,
+  "share_kept": 0.8176154305709653,
+  "state_baseline": "OH",
+  "n_terms_excl_intercept": 65,
+  "n_nonstate_terms": 14,
+  "n_state_terms": 51,
+  "n_sig_hc3_nonstate": 8,
+  "n_sig_hc3_state": 30,
+  "r2_in_sample": 0.47593874024352256,
+  "alpha": 0.05,
+  "se_type": "HC3",
+  "mean_se_ratio_hc3_over_conv_nonstate": 1.2031674723387453,
+  "outcome_mean_complete_case": 9.145929018789143
+}
