@@ -1,0 +1,20 @@
+{
+  "B": 10000,
+  "seed": 226,
+  "n": 9580,
+  "n_blocks": 3107,
+  "replicates_missing_a_state": {
+    "case": 1326,
+    "block": 1361
+  },
+  "median_width_ratio_nonstate": {
+    "conv": 0.979967215507143,
+    "case": 1.0018040074359227,
+    "block": 1.038783622388987
+  },
+  "max_abs_skew_nonstate": {
+    "case": 0.8432035188928028,
+    "block": 0.8613619955857817
+  },
+  "seconds": 36.5
+}

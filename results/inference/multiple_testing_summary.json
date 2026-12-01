@@ -1,0 +1,37 @@
+{
+  "A_substantive": {
+    "m": 14,
+    "bonferroni_threshold": 0.0035714285714285718,
+    "n_sig_raw": 8,
+    "n_sig_bonferroni": 8,
+    "n_sig_bh": 8,
+    "lost_under_bonferroni": [],
+    "lost_under_bh": []
+  },
+  "B_all": {
+    "m": 65,
+    "bonferroni_threshold": 0.0007692307692307692,
+    "n_sig_raw": 38,
+    "n_sig_bonferroni": 26,
+    "n_sig_bh": 35,
+    "lost_under_bonferroni": [
+      "own_government",
+      "own_non_profit",
+      "state_DC",
+      "state_IA",
+      "state_MN",
+      "state_MO",
+      "state_MS",
+      "state_ND",
+      "state_NY",
+      "state_OR",
+      "state_PA",
+      "state_VT"
+    ],
+    "lost_under_bh": [
+      "state_DC",
+      "state_MS",
+      "state_VT"
+    ]
+  }
+}
