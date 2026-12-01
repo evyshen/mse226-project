@@ -1,13 +1,12 @@
 % MS&E 226 Project Part 2: Inference and Causality. Due 2026-12-02, 11:59 PM PT (Gradescope).
 % Limits: <= 4 pages of text, >= single spaced, 11pt Times, >= 1in margins, + at most 1 page of figures only.
-% Rubric: each part is graded on correctness AND on whether a reader can follow what we did, why, and what we found.
-% Red \TODO notes are placeholders; each names its owner and page budget. Delete each one when filled.
-% Every number must come from a CSV written by scripts/ (see the Part 2 plan doc). Before submitting: \showtodosfalse.
+% Every number comes from a CSV written by scripts/ (README, Part 2 run order). Before submitting: \showtodosfalse.
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{mathptmx}            % Times
 \usepackage[T1]{fontenc}
 \usepackage{booktabs,tabularx,graphicx,xcolor,enumitem}
+\usepackage{pgfplots}\pgfplotsset{compat=1.17}
 \usepackage[hidelinks]{hyperref}
 \setlist{nosep,leftmargin=*}
 \setlength{\parskip}{3pt}\setlength{\parindent}{0pt}
@@ -26,88 +25,106 @@
 \sloppy
 \maketitle
 \vspace{-0.9cm}
+\setcounter{section}{1} % so sections match the handout's numbering (2-6)
 
-% Shared conventions (fill once the spec is frozen; reuse these exact words everywhere):
-% outcome = Rating Cycle 1 Total Number of Health Deficiencies (count); dev n = 11,717; holdout n = ____;
-% inference model = OLS, spec in src/inference.py (tag spec-freeze); alpha = 0.05 two-sided; HC3 robust SEs.
+% Outcome: health deficiencies cited in a facility's most recent rating cycle. Development n = 11,717.
+% Inference: OLS, frozen spec (git tag spec-freeze), alpha = 0.05 two-sided, HC3 robust standard errors.
 
 % ======================================================================
 \section{Prediction on the holdout set}
-% Owner: Emily. Budget ~0.3 page. Source: results/holdout/prediction.csv (scripts/07_holdout_prediction.py).
-% Lead with the numbers, then compare with Part 1 CV, then 1-2 sentences on why they differ (winner's curse, Lecture 3;
-% selection on dev, Lecture 4). Keep the saved Part 1 pipeline unchanged.
-\TODO{Emily: holdout RMSE and MAE for the saved lasso pipeline and for the dev-mean baseline; compare with Part 1 CV (lasso 5.904 $\pm$ 0.104 RMSE, 4.199 MAE; baseline 8.065, 5.870); explain the difference.}
+The saved Part 1 model (a lasso regression on feature set 2) predicts the 2,930 held-out facilities as well as cross-validation (CV) on the development data said it would: its root mean squared error (RMSE) is 5.74 deficiencies against a CV estimate of 5.90, and its mean absolute error (MAE) is 4.14 against 4.20 (Table~\ref{tab:holdout}). For a facility the model has never seen, its prediction is typically off by about four deficiencies. We ran the unchanged model once; 8 of the 2,938 holdout facilities have no recorded inspection and are excluded.
 
-% Optional compact table if space allows:
-% \begin{table}[!ht]\centering\footnotesize
-% \begin{tabular}{lcccc}\toprule
-%  & \multicolumn{2}{c}{Part 1 CV (dev)} & \multicolumn{2}{c}{Holdout} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}
-% Model & RMSE & MAE & RMSE & MAE \\ \midrule
-% Lasso, set 2 (saved pipeline) & 5.904 & 4.199 & ____ & ____ \\
-% Baseline (dev mean) & 8.065 & 5.870 & ____ & ____ \\ \bottomrule
-% \end{tabular}\caption{Prediction error, in deficiencies.}\end{table}
+\begin{table}[!ht]\centering\footnotesize
+\begin{tabular}{lcccc}\toprule
+ & \multicolumn{2}{c}{Part 1 CV (development)} & \multicolumn{2}{c}{Holdout} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Model & RMSE (mean $\pm$ SD) & MAE & RMSE & MAE \\ \midrule
+Lasso, feature set 2 (saved model) & 5.90 $\pm$ 0.10 & 4.20 & 5.74 & 4.14 \\
+Baseline: development mean (9.17) for every facility & 8.07 $\pm$ 0.18 & 5.87 & 7.88 & 5.84 \\ \bottomrule
+\end{tabular}
+\caption{Prediction error in health deficiencies per facility: the saved Part 1 model on 2,930 held-out facilities, next to its five-fold CV estimate on the development data. SD is the standard deviation across the five CV folds.}
+\label{tab:holdout}
+\end{table}
+
+The small improvement reflects the holdout facilities, not the model: the baseline, which cannot overfit, also improves (RMSE 8.07 to 7.88). Both gaps (0.16 and 0.19) are one to two fold-to-fold standard deviations, and each CV fold (about 2,340 facilities) is close in size to the holdout, so the gaps are ordinary sampling variation. Choosing the best of several models usually makes CV optimistic (Lecture 3); here the effect is small because we tuned the lasso inside each training fold and it tied with ordinary regression. Relative to the baseline, the model cuts RMSE by 27\% on both samples.
 
 % ======================================================================
 \section{Inference}
-\textbf{Model.} \TODO{Evy: 2--3 sentences. OLS on the frozen spec (list variable groups), why OLS rather than the lasso winner (SEs exist only for M-estimators, Lecture 9), why fewer columns than set 2 (collinearity), missing-data rule and complete-case n, HC3 SEs (Lecture 9).}
+\textbf{Model.} We use ordinary least squares regression (OLS) rather than the lasso, because OLS has standard errors (SEs) and $p$-values with known properties and the lasso does not (Lecture 9). We fixed the model on the development data before opening the holdout. The outcome is the deficiency count; the predictors are prior-cycle deficiencies, nurse hours per resident-day, the registered nurse (RN) share of those hours, nursing and RN turnover, administrator departures, the log of certified beds, case mix (resident acuity), occupancy, ownership type, chain membership, a recent ownership change, urban location, and an indicator for each state to absorb differences in how strictly states inspect. We keep one of each group of near-duplicate features (correlations up to 0.98), because duplicates make individual coefficients unstable (Lecture 2). We use the 9,580 development facilities (82\%) with complete data; they are more often for-profit than the excluded facilities (76\% vs.\ 66\%) but have a similar mean outcome (9.15 vs.\ 9.27). All SEs are heteroskedasticity-robust (HC3), which stay valid when some facilities' outcomes are much more variable than others' (Lecture 9).
 
-\textbf{(a) Development data.} % Owner: Evy. Budget ~0.6 page. Source: results/inference/dev_coefficients.csv.
-\TODO{Evy: threshold (alpha = 0.05, two-sided, HC3); how many coefficients are significant; what significance means \emph{in words} for these coefficients; focus on the 3--5 most practically meaningful, each converted to a realistic change in deficiencies. State indicators: one sentence.}
+\textbf{(a) Development data.} We call a coefficient statistically significant if its two-sided $p$-value is below 0.05. Eight of the 14 non-state coefficients meet this threshold (Table~\ref{tab:coef}), as do 30 of the 51 state indicators. For RN turnover, significance means: if RN turnover truly had no association with deficiencies among facilities alike in the other predictors, an estimate this far from zero would arise in fewer than 5\% of repeated samples of this size. It does not mean the association is large or causal. To judge size, we compare a facility at the 25th percentile of a predictor with one at the 75th (Figure~1). Inspection history matters most: 17 rather than 5 prior-cycle deficiencies goes with 3.6 more current deficiencies (95\% confidence interval, CI, 3.4 to 3.9), large next to the average of 9.2. Next come size (+1.1 from the 25th to the 75th percentile of beds), RN turnover (+0.8), nursing turnover (+0.7) and each administrator departure (+0.7). Non-profit and government facilities average 0.5 and 0.8 fewer deficiencies than comparable for-profits. Nurse staffing is significant but small: 4.2 rather than 3.4 hours per resident-day goes with only 0.3 fewer deficiencies, the case Lecture 11 warns about, in which a large sample makes a small association significant. A recent ownership change (+1.0) is not significant; its interval, $-$2.4 to 4.3, is wide because only 26 facilities in this sample changed owners.
 
-% Main coefficient table (dev and holdout side by side keeps 3(a) and 3(b) compact). Same 6-8 coefficients as the figure.
-\begin{table}[!ht]\centering\footnotesize
+\begin{table}[!ht]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcccccc}\toprule
- & \multicolumn{3}{c}{Development ($n=$ \underline{\hspace{1.5em}})} & \multicolumn{3}{c}{Holdout ($n=$ \underline{\hspace{1.5em}})} \\ \cmidrule(lr){2-4}\cmidrule(lr){5-7}
-Coefficient (units) & Estimate & 95\% CI (HC3) & $p$ & Estimate & 95\% CI (HC3) & $p$ \\ \midrule
-\TODO{row} & & & & & & \\
-\bottomrule
+ & \multicolumn{3}{c}{Development ($n = 9{,}580$)} & \multicolumn{3}{c}{Holdout ($n = 2{,}398$)} \\ \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Predictor (unit of change) & Estimate & 95\% CI & $p$ & Estimate & 95\% CI & $p$ \\ \midrule
+Prior-cycle deficiencies (1 deficiency) & 0.30 & [0.28, 0.32] & $<$0.001 & 0.29 & [0.26, 0.33] & $<$0.001 \\
+Nurse hours per resident-day (1 hour) & $-$0.37 & [$-$0.56, $-$0.19] & $<$0.001 & $-$0.54 & [$-$0.86, $-$0.23] & $<$0.001 \\
+Nursing staff turnover (1 point) & 0.037 & [0.025, 0.050] & $<$0.001 & 0.043 & [0.018, 0.069] & $<$0.001 \\
+RN turnover (1 point) & 0.029 & [0.020, 0.037] & $<$0.001 & 0.028 & [0.012, 0.044] & $<$0.001 \\
+Administrator departures (1 departure) & 0.71 & [0.52, 0.91] & $<$0.001 & 0.64 & [0.27, 1.01] & $<$0.001 \\
+Log of certified beds (1 log unit) & 1.85 & [1.53, 2.16] & $<$0.001 & 0.89 & [0.28, 1.50] & 0.004 \\
+Non-profit (vs.\ for-profit) & $-$0.51 & [$-$0.83, $-$0.20] & 0.001 & $-$1.26 & [$-$1.87, $-$0.66] & $<$0.001 \\
+Government (vs.\ for-profit) & $-$0.76 & [$-$1.25, $-$0.27] & 0.002 & $-$0.80 & [$-$1.70, 0.10] & 0.08 \\
+Ownership change in last 12 months & 0.96 & [$-$2.36, 4.28] & 0.57 & $-$0.28 & [$-$7.26, 6.70] & 0.94 \\ \bottomrule
 \end{tabular}
-\caption{OLS coefficients for the frozen specification, HC3 robust standard errors. State indicators included as controls, not shown. \TODO{finalize}}
+\caption{OLS regression of a facility's health deficiencies in its most recent rating cycle on the predictors above, fitted separately on development and holdout facilities with complete data. Estimates are the change in deficiencies per unit of the predictor, holding the others fixed; CIs and $p$-values use HC3 robust SEs. Also included but not shown: RN share, case mix, occupancy, chain, urban, and state indicators. The holdout fit omits the only two holdout facilities in their states (Alaska and the District of Columbia).}
+\label{tab:coef}
 \end{table}
 
-\textbf{(b) Holdout data.} % Owner: Emily. Budget ~0.4 page. Source: results/holdout/coefficients.csv, comparison.csv.
-\TODO{Emily: compare estimates, CIs and significance with (a). CIs about twice as wide (holdout is a quarter the size). Separate lost power from a genuinely different estimate; explain the 3--5 most meaningful differences (sampling noise, post-selection on dev, sample quirks).}
+\textbf{(b) Holdout data.} Refitting the same model on the holdout confirms the results that matter most: prior-cycle deficiencies, both turnover measures, administrator departures and nurse hours keep their sign, size and significance (Table~\ref{tab:coef}). The holdout intervals are 1.9 times as wide (median over the 14 non-state terms), close to the factor of 2 expected from a sample a quarter the size, so most changes in significance reflect lost precision rather than a different relationship. Government ownership shows this: its estimate barely moves ($-$0.76 to $-$0.80), but its $p$-value rises from 0.002 to 0.08. To find estimates that truly differ, we test each difference between the two samples, combining both SEs because the samples do not overlap. Two of 14 differ at the 5\% level: log beds (1.85 to 0.89, $p=0.006$) and non-profit ownership ($-$0.51 to $-$1.26, $p=0.03$). With 14 comparisons about one such result is expected by chance, so the evidence of real change is weak. The drop for beds is the one to note: it was the second-largest effect in 3(a), and shrinking on new data fits part of that size coming from choices made on the development data (3(e)). The ownership-change estimate flips sign, but it rests on 12 sold facilities and its interval is uninformative in both samples.
 
-\textbf{(c) Bootstrap.} % Owner: Alex. Budget ~0.4 page. Source: results/inference/bootstrap_cis.csv.
-\TODO{Alex: case bootstrap and block bootstrap by chain, B = 10,000, seed 226 (Lecture 10); compare with conventional and HC3 CIs (width ratios); which CI we would report to the agency, and why; normal vs.\ percentile.}
+\textbf{(c) Bootstrap.} The bootstrap estimates uncertainty by refitting the model on many resamples of our own data instead of relying on a formula (Lecture 10). We drew 10,000 resamples two ways: resampling facilities, and resampling whole chains, which keeps facilities run by the same company together because their outcomes may be correlated (Lecture 10's example of resampling users rather than sessions). Both agree with the HC3 intervals. Resampling facilities gives SEs within 1\% of HC3 (median ratio 1.00). Resampling chains gives SEs a little larger (median 1.04 times HC3, at most 1.18, for nursing turnover). No coefficient changes significance under either method. The conventional SEs printed by default regression software are too small where outcomes vary unevenly: 0.006 vs.\ 0.011 for prior deficiencies, and 0.29 vs.\ 0.81 for occupancy, which would wrongly look significant. For the agency we would report the chain-resampling intervals, using the 2.5th and 97.5th percentiles of the resampled estimates because occupancy's estimates are skewed. They are the most honest about facilities in the same chain, which the agency ranks side by side, and they cost nothing in conclusions.
 
-\textbf{(d) Multiple testing.} % Owner: Alex. Budget ~0.35 page. Source: results/inference/multiple_testing.csv.
-\TODO{Alex: Bonferroni and Benjamini--Hochberg at 0.05; state m and the family (substantive coefficients vs.\ all); which coefficients lose significance; whether we would correct for the agency, and why.}
+\textbf{(d) Multiple testing.} Testing many coefficients at the 0.05 level makes some false positives likely. The Bonferroni correction controls the chance of \emph{any} false positive by testing each of $m$ coefficients at $0.05/m$. The Benjamini--Hochberg (BH) procedure instead controls the expected share of false positives among the coefficients called significant. Our claims concern the 14 substantive coefficients; the state indicators are controls for inspector strictness, not hypotheses. With $m=14$, all 8 significant coefficients survive both corrections; the largest of their $p$-values, 0.002, is below Bonferroni's threshold of 0.0036. Counting all 65 coefficients, Bonferroni removes government and non-profit ownership and 10 state indicators, while BH removes only 3 states. We would present BH-corrected results for the 14 substantive coefficients. The agency uses these findings to decide where to look, a screening use for which limiting the share of false leads is the right goal; Bonferroni suits a single high-stakes claim, such as a rule justified by one coefficient.
 
-\textbf{(e) Post-selection inference.} % Owner: Evy. Budget ~0.3 page.
-\TODO{Evy: the choices made after looking at dev data (outcome, leakage list, feature sets, transformations, dropped near-duplicates, which coefficients to discuss); why dev $p$-values are too small and CIs too narrow (Lecture 4's hypothetical example); mitigation: spec frozen before the holdout, and 3(b) is a sample-splitting check.}
+\textbf{(e) Post-selection inference.} Our development results are optimistic because we chose what to test after looking at the same data. We picked the outcome, the excluded variables, the predictors, the log transformation of beds and which coefficients to highlight partly from Part 1's exploration and model comparisons on the development data. Standard $p$-values and CIs assume the model was fixed before the data were seen; keeping variables because they looked strong makes their $p$-values too small and their intervals too narrow, the inference version of Lecture 4's warning that selecting features on the data makes CV error optimistic. Two steps limit the damage: we froze the model before opening the holdout, and 3(b) refits it on facilities that played no part in any choice. Where the two samples disagree, as for beds, we trust the holdout.
 
 % ======================================================================
 \section{Stakeholder guidance}
-\textbf{(a) What the inference means for the agency.} % Owner: Emily. Budget ~0.35 page.
-\TODO{Emily: for the 2--3 key coefficients, statistical and practical significance in the agency's terms (same realistic-change convention as 3(a)); which decisions this supports.}
+\textbf{(a) What the inference means for the agency.} Two associations are strong, replicate on the holdout and are large enough to act on. The first is a facility's own record: 17 rather than 5 prior-cycle deficiencies goes with 3.6 more deficiencies in the next cycle (95\% CI 3.4 to 3.9; holdout 3.5), more than a third of the 9.2 average. The second is staff instability: moving from 27\% to 56\% RN turnover (the 25th to 75th percentiles) goes with 0.8 more deficiencies in both samples, and nursing turnover and each administrator departure add a similar amount. Nurse staffing, the lever regulators use most, is statistically significant but small (0.3 fewer deficiencies for 4.2 rather than 3.4 hours; 0.4 on the holdout). A recent ownership change is not distinguishable from zero in either sample. We recommend that the agency rank facilities for inspection on inspection history first and staff turnover second, and not treat staffing hours or a recent sale as warning signs on their own. These estimates do not say what would happen if a facility's turnover or ownership changed.
 
-\textbf{(b) A relationship where causality matters.} % Owner: Emily. Budget ~0.25 page.
-\TODO{Emily: recommended: nurse staffing hours $\rightarrow$ deficiencies. What the agency would do if causal (push staffing requirements) vs.\ only correlated (use staffing as a flag of where to look).}
+\textbf{(b) A relationship where causality matters: ownership change.} The agency controls one ownership decision directly: in California, a buyer must obtain the Department of Public Health's approval before taking over a nursing home (Assembly Bill 1502, for applications from July 2023). If new owners \emph{cause} care to worsen, the agency should scrutinize buyers harder at approval, attach license conditions and inspect every facility soon after a sale. If sales merely reflect which homes are already troubled, a sale is a symptom the agency already sees in inspection history; extra scrutiny of the sale would spend surveyor time without improving care, and blocking sales could delay a fix by a better operator.
 
-\textbf{(c) Does the evidence support a causal reading?} % Owner: Emily. Budget ~0.5 page. Verdict first.
-\TODO{Emily: verdict first. \emph{Confounding} (case mix, ownership, chain management, state); \emph{reverse causality / timing} (staffing measured after many inspections); \emph{selection} (only currently certified facilities); \emph{measurement} (self-reported staffing, inspector strictness). Use our variables and numbers.}
+\textbf{(c) Does the evidence support a causal reading?} No. Three problems could each produce an association without any causal effect. \emph{Timing and reverse causality:} the data record only whether ownership changed in the 12 months before October 2026, not when, and for 20 of the 44 development facilities that changed owners the inspection we predict took place before that window opened. Causality may also run the other way: poor inspections, fines and lost residents can push an owner to sell. \emph{Confounding and selection:} sold facilities already differed before the sale. In the development data they averaged 15.2 prior-cycle deficiencies against 12.6, filled 72\% of their beds against 81\%, had fewer nurse hours (3.65 against 3.91 per resident-day) and were 98\% for-profit against 74\%. Our regression holds prior deficiencies, ownership type, staffing and occupancy fixed, but not financial distress or management quality, which plausibly drive both a sale and poor care. The data also contain only facilities still certified in October 2026; if the worst sold homes closed, the remaining ones look better than sold homes as a whole. \emph{Measurement:} the flag counts every kind of change alike (a sale to a new operator, a merger, an internal restructuring), although only a new operator plausibly changes how a home is run, and deficiency counts rise if inspectors look harder at newly sold homes. With 26 sold facilities in the development regression and 12 in the holdout, the estimate is too imprecise to separate these explanations.
 
-\textbf{(d) Data that would strengthen a causal claim.} % Owner: Emily. Budget ~0.25 page.
-\TODO{Emily: specific data or designs and feasibility of each: staffing measured before each inspection (panel of past CMS files); state minimum-staffing laws as a natural experiment (difference-in-differences); random assignment of inspection teams; randomized staffing (infeasible).}
+\textbf{(d) Data that would strengthen a causal claim.} The most useful and most feasible addition is \emph{dated ownership changes linked to inspections over time}. CMS publishes every nursing home ownership change since 2016 with its date, buyer, seller and type. Linking these records to archived monthly versions of our file would show each home's deficiencies before and after its sale, compared with similar homes not sold in the same period (a difference-in-differences design). Medicare cost reports add each facility's revenue and costs, so sold and unsold homes could be compared at similar financial distress; these are also public. California's 2023 approval rule offers a natural experiment, comparing sales approved under the new review with earlier sales and with states without such a rule, but enough post-rule sales and follow-up inspections will take years to accumulate. A randomized experiment is not feasible: the agency cannot assign sales at random.
 
 % ======================================================================
 \section{AI use}
-\textbf{(a) Tools.} \TODO{Evy (compile): every tool and version used by each member.}
+\textbf{(a) Tools.} All three of us used Claude (Anthropic; Claude Opus 5.5 in the Claude desktop app). In Part 1, Alex also used ChatGPT for a first analysis script, which we discarded. \TODO{Emily and Alex: confirm the tools and versions you used in Part 2.}
 
-\textbf{(b) Where AI helped and where it didn't.} \TODO{Each member: 1--3 tasks AI helped with, 1--3 it didn't; one concrete AI contribution you verified, corrected or rejected, and how you assessed it. Must be true.}
+\textbf{(b) Where AI helped and where it did not.} AI helped most with (1) writing reproducible analysis scripts, such as the 10,000-resample bootstraps and the holdout scoring that refuses to run twice; (2) reviewing teammates' code, which caught the leakage bug in Part 1; and (3) turning lecture material into checklists. It helped least with (1) judgment calls the course expects us to defend: the stakeholder, the causal relationship in Section 4, and which interval to report; (2) checking facts outside our data, such as state ownership rules, which we verified ourselves; and (3) clear writing, where its drafts were dense and full of undefined terms, so we rewrote them for a non-technical reader. \emph{Evy (corrected):} the assistant's first bootstrap discarded 13\% of resamples, those that drew no facility from a rare state and so could not be solved. Discarding them would bias the intervals toward resamples that include every state, so we kept all 10,000 by solving each fit with a method that tolerates an empty state indicator, and confirmed the other coefficients are unaffected. \emph{Alex (rejected, Part 1):} an AI-written script reported an implausible cross-validated $R^2$ of 0.96; reading the code showed it used parts of the outcome as predictors, so we discarded it. \TODO{Emily: one concrete AI contribution you verified, corrected or rejected, and how you checked it.}
 
 % ======================================================================
 \section{Code}
-\TODO{Evy: tag the final commit part2, push, and link the frozen zip: https://github.com/evyshen/mse226-project/archive/refs/tags/part2.zip (check that it downloads).} Repository: \url{https://github.com/evyshen/mse226-project}; run order in \texttt{README.md}.
+Code zip, frozen at submission (holdout scoring, the frozen regression, bootstraps, multiple-testing corrections, figures, Section 4 facts, with seeds and package versions): \url{https://github.com/evyshen/mse226-project/archive/refs/tags/part2.zip}. Repository and run order: \url{https://github.com/evyshen/mse226-project} (README, ``Part 2 run order'').
 
 % ======================================================================
 \clearpage
 \section*{Figures}
-% Owner: Alex. Source: figures/fig2.pdf (scripts/12_figures_part2.py). Same 6-8 coefficients as Table 1.
 \begin{figure}[h]\centering
-% \includegraphics[width=\linewidth]{figures/fig2.pdf}
-\TODO{Alex: coefficient plot: for each key coefficient, estimate and 95\% CI under conventional, HC3, block bootstrap (dev) and HC3 (holdout).}
-\caption{\TODO{caption}}
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=0.58\linewidth, height=9cm, xmin=-2, xmax=4.3,
+  ytick={1,...,8}, yticklabel style={font=\small, align=right},
+  yticklabels={{Government (vs.\ for-profit)},{Non-profit (vs.\ for-profit)},{Nurse hours (3.4 to 4.2)},{Administrator departures (0 to 1)},{Nursing turnover (35\% to 54\%)},{RN turnover (27\% to 56\%)},{Certified beds (72 to 131)},{Prior deficiencies (5 to 17)}},
+  xlabel={Change in health deficiencies (95\% confidence interval)}, xmajorgrids, grid style={gray!25},
+  extra x ticks={0}, extra x tick style={grid=major, major grid style={black!60}},
+  legend style={at={(0.5,1.02)}, anchor=south, font=\small, legend columns=3, draw=none, /tikz/every even column/.append style={column sep=0.5cm}}, enlarge y limits=0.07]
+\addplot[only marks, mark=*, mark size=1.8pt, color=black, error bars/.cd, x dir=both, x explicit] coordinates {
+ (3.63,8.22) += (0.26,0) -= (0.25,0)  (1.09,7.22) += (0.19,0) -= (0.18,0)  (0.83,6.22) += (0.24,0) -= (0.24,0)
+ (0.70,5.22) += (0.23,0) -= (0.23,0)  (0.71,4.22) += (0.20,0) -= (0.19,0)  (-0.30,3.22) += (0.15,0) -= (0.15,0)
+ (-0.51,2.22) += (0.31,0) -= (0.32,0) (-0.76,1.22) += (0.49,0) -= (0.49,0)};
+\addplot[only marks, mark=square*, mark size=1.7pt, color=blue!70!black, error bars/.cd, x dir=both, x explicit] coordinates {
+ (3.63,8) += (0.25,0) -= (0.28,0)  (1.09,7) += (0.21,0) -= (0.20,0)  (0.83,6) += (0.25,0) -= (0.27,0)
+ (0.70,5) += (0.27,0) -= (0.28,0)  (0.71,4) += (0.20,0) -= (0.19,0)  (-0.30,3) += (0.14,0) -= (0.16,0)
+ (-0.51,2) += (0.33,0) -= (0.36,0) (-0.76,1) += (0.46,0) -= (0.48,0)};
+\addplot[only marks, mark=triangle*, mark size=2.2pt, color=red!70!black, error bars/.cd, x dir=both, x explicit] coordinates {
+ (3.50,7.78) += (0.44,0) -= (0.44,0)  (0.53,6.78) += (0.36,0) -= (0.37,0)  (0.81,5.78) += (0.47,0) -= (0.46,0)
+ (0.81,4.78) += (0.49,0) -= (0.47,0)  (0.64,3.78) += (0.37,0) -= (0.37,0)  (-0.44,2.78) += (0.26,0) -= (0.26,0)
+ (-1.26,1.78) += (0.60,0) -= (0.61,0) (-0.80,0.78) += (0.90,0) -= (0.90,0)};
+\legend{Development (HC3), Development (chain bootstrap), Holdout (HC3)}
+\end{axis}
+\end{tikzpicture}
+\caption{Estimated change in a facility's health deficiencies when one predictor moves from its 25th to its 75th percentile (values in parentheses; indicators switch from 0 to 1), holding the other predictors fixed. Bars are 95\% confidence intervals: robust (HC3) and chain-resampling bootstrap intervals from the development data, and robust intervals from the holdout. Ownership change is omitted because its interval ($-$2.4 to 4.3) would dwarf the others.}
 \end{figure}
 \end{document}
