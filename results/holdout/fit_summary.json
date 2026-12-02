@@ -1,0 +1,44 @@
+{
+  "mode": "holdout",
+  "n_with_outcome": 2930,
+  "n_complete_case": 2400,
+  "n_dropped_singleton_states": 2,
+  "singleton_states": [
+    "AK",
+    "DC"
+  ],
+  "n_fit": 2398,
+  "dev_n_fit": 9580,
+  "state_baseline": "OH",
+  "alpha": 0.05,
+  "se_type": "HC3",
+  "n_sig_hc3_nonstate": 9,
+  "n_sig_hc3_state": 19,
+  "n_state_terms": 48,
+  "median_ci_width_ratio_nonstate": 1.9277426434871023,
+  "expected_ci_width_ratio_sqrt_n": 1.998748565942754,
+  "nonstate_sign_changes": [
+    "case_mix",
+    "owner_change_Y",
+    "urban_Y"
+  ],
+  "nonstate_sig_changes": [
+    "chain_Y",
+    "own_government",
+    "rn_share"
+  ],
+  "nonstate_outside_dev_ci": [
+    "case_mix",
+    "chain_Y",
+    "log_beds",
+    "own_non_profit",
+    "rn_share"
+  ],
+  "nonstate_differ_p_lt_0.05": [
+    "log_beds",
+    "own_non_profit"
+  ],
+  "r2_in_sample": 0.47477135790906,
+  "n_owner_change_in_fit": 12,
+  "dev_n_owner_change_in_fit": 26
+}
