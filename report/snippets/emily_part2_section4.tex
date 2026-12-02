@@ -1,0 +1,71 @@
+% Part 2, Section 4 (Emily). Replaces the Section 4 block of part2.tex, from \section{Stakeholder guidance}
+% up to (not including) the AI-use section.
+% Sources: results/inference/dev_coefficients.csv (Evy, for 4(a)); results/inference/ownership_change_profile.csv
+% (scripts/13_ownership_change_profile.py, dev data only, for 4(c)).
+% % JUDGMENT marks interpretations for Emily to rewrite in her own words. % CHECK marks facts to verify.
+
+\section{Stakeholder guidance}
+\textbf{(a) What the inference means for the agency.}
+\TODO{Emily, after Evy's 3(a) table: fill each bracket from dev\_coefficients.csv, using the same ``realistic change'' as 3(a) (e.g.\ the 25th-to-75th-percentile difference). Keep the 2--3 coefficients the whole report features.}
+A facility's own inspection history carries most of the signal: holding the other features fixed,
+a facility with [realistic change] more prior-cycle deficiencies averages [X] more deficiencies in
+its next cycle (95\% CI [a, b]). The association is clearly distinguishable from zero and large next to
+the average of 9.2, so the agency can rank facilities on their track record with confidence. % JUDGMENT
+[Second key coefficient, e.g.\ RN turnover: estimate for a realistic change, CI, whether it is
+distinguishable from zero, and whether the size matters to the agency.]
+A recent ownership change goes with [X] more deficiencies (95\% CI [a, b]), but only [n] development
+facilities changed owners, so the interval is wide and the data cannot say whether sold facilities do
+worse once their history is taken into account. % JUDGMENT
+These estimates support using history and [turnover] to decide where inspectors go first. None of them
+says what would happen if a facility's staffing or ownership changed, which is the question below. % JUDGMENT
+
+\textbf{(b) A relationship where causality matters: ownership change and deficiencies.}
+The agency controls one decision on ownership directly: in California, a buyer must obtain the
+Department of Public Health's approval before taking over a nursing home (Assembly Bill 1502, for
+applications from July 2023). % CHECK: name the agency's state if it is not California
+If new owners \emph{cause} care to worsen, the agency should scrutinize buyers harder at approval,
+attach conditions to licenses, and inspect every facility soon after a sale. If the association only
+reflects which homes get sold, a sale is a symptom: troubled homes change hands, and the agency already
+sees their trouble in their inspection history. Extra scrutiny of the sale itself would then spend
+surveyor time without improving care, and blocking sales could even delay a fix by a better operator. % JUDGMENT
+
+\textbf{(c) Does the evidence support a causal reading?}
+No. Three problems each could produce the association without any causal effect. % JUDGMENT
+
+\emph{Timing and reverse causality.} The file records only whether ownership changed in the 12 months
+before October 2026, not when. For 20 of the 44 development facilities that changed owners, the
+inspection we predict took place before that window opened, so their deficiencies came before any sale
+the flag can record. % CHECK: confirm in the CMS data dictionary that the flag counts back from the processing date
+Causality may also run the other way: poor inspections, fines and lost residents can push an owner to
+sell. % JUDGMENT
+
+\emph{Confounding and selection.} Sold facilities already differed before the sale. In the development
+data they averaged 15.2 deficiencies in the previous inspection cycles against 12.6 for others, filled
+72\% of their beds against 81\%, had fewer nurse hours (3.65 against 3.91 per resident-day), and were
+98\% for-profit against 74\%. Ryskina et al.\ (\emph{J.\ Am.\ Geriatr.\ Soc.}, 2024) find the same
+pattern nationally: homes that change owners show financial strain beforehand. Our regression holds
+prior deficiencies, ownership type, staffing and occupancy fixed, % CHECK against Evy's frozen spec
+ but not unmeasured financial distress
+or management quality, which plausibly drive both a sale and poor care. % JUDGMENT
+The file also contains only facilities still certified in October 2026. If the worst sold homes closed,
+the remaining sold homes look better than sold homes as a whole. % JUDGMENT
+
+\emph{Measurement.} The flag treats every change alike: a sale to a new operator, a merger and an
+internal restructuring all count, although only the first plausibly changes how a home is run. The
+deficiency count also depends on how hard inspectors look; if surveyors examine newly sold homes more
+closely, counts rise without any change in care. With 44 sold facilities, the estimate is too imprecise
+to separate these explanations. % JUDGMENT
+
+\textbf{(d) Data that would strengthen a causal claim.}
+\emph{Dated ownership changes linked to inspections over time.} CMS publishes every nursing home
+ownership change since 2016 with its effective date, buyer, seller and type of change. Linking it by
+facility to archived monthly Provider Information files would show each home's deficiencies before and
+after its sale, compared with similar homes not sold in the same period (difference-in-differences).
+This is feasible with public data; Ryskina et al.\ (2024) used this design for star ratings. % JUDGMENT
+\emph{Financial data.} Medicare cost reports give each facility's revenue and costs, so the analysis
+could compare sold and unsold homes with similar financial distress. Also public and feasible. % CHECK
+\emph{A natural experiment.} California's 2023 rule requiring approval before a sale lets the agency
+compare outcomes after sales approved under the new review with sales before it and with sales in states
+without such a rule. This is feasible but slow: enough post-rule sales and follow-up inspections take years
+to accumulate. % JUDGMENT
+\emph{A randomized experiment} is not feasible: the agency cannot assign sales at random. % JUDGMENT

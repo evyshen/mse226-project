@@ -1,0 +1,3 @@
+family,m,sig_raw,sig_bonferroni,sig_bh,bonferroni_threshold
+A_substantive,14,8,8,8,0.0035714285714285718
+B_all_but_intercept,65,38,26,35,0.0007692307692307692

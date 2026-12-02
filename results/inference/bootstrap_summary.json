@@ -2,19 +2,59 @@
   "B": 10000,
   "seed": 226,
   "n": 9580,
-  "n_blocks": 3107,
-  "replicates_missing_a_state": {
-    "case": 1326,
-    "block": 1361
+  "p": 66,
+  "n_chain_groups": 3107,
+  "n_groups_chains": 587,
+  "n_groups_independent": 2520,
+  "seconds_case": 21.1,
+  "seconds_block": 19.9,
+  "n_substantive_terms": 14,
+  "n_state_terms": 51,
+  "median_ratio_conv_to_hc3_substantive": 0.9800919018720555,
+  "median_ratio_case_normal_to_hc3_substantive": 0.9993761727144364,
+  "median_ratio_block_normal_to_hc3_substantive": 1.043394522446688,
+  "median_ratio_block_to_case_se_substantive": 1.0428636597662235,
+  "median_ratio_block_to_case_se_state": 1.171275270425272,
+  "max_abs_skew_case_substantive": 0.8340529735594457,
+  "max_abs_skew_block_substantive": 0.8777001290061303,
+  "n_substantive_sig_hc3": 8,
+  "n_substantive_pct_excl0_case": 8,
+  "n_substantive_pct_excl0_block": 8,
+  "terms_with_missing_draws": {
+    "state_AK": {
+      "case": 6,
+      "block": 27
+    },
+    "state_DC": {
+      "case": 8,
+      "block": 13
+    },
+    "state_PR": {
+      "case": 1302,
+      "block": 1343
+    }
   },
-  "median_width_ratio_nonstate": {
-    "conv": 0.979967215507143,
-    "case": 1.0018040074359227,
-    "block": 1.038783622388987
+  "occupancy_check": {
+    "occupancy_median": 0.862996062992126,
+    "occupancy_max": 13.291666666666666,
+    "n_occupancy_above_1": 70,
+    "most_influential_row_occupancy": 11.7,
+    "most_influential_row_leverage": 0.2895634826824671,
+    "coef_change_if_dropped": -0.7873494298712302,
+    "second_largest_abs_change": 0.027956763305902965,
+    "coef_without_that_row": 0.3696131943277094,
+    "hc3_ci_without_that_row": [
+      -1.3584989521279134,
+      2.0977253407833323
+    ],
+    "p_hc3_without_that_row": 0.6750683071304295,
+    "share_case_resamples_including_a_given_row": 0.6321397600520584
   },
-  "max_abs_skew_nonstate": {
-    "case": 0.8432035188928028,
-    "block": 0.8613619955857817
-  },
-  "seconds": 36.5
+  "state_chain_check": {
+    "median_share_of_state_in_its_largest_chain": 0.14746078583630998,
+    "chains_in_more_than_one_state": 256,
+    "n_chains": 587,
+    "share_of_chain_facilities_in_multistate_chains": 0.6324362606232294,
+    "corr_state_se_ratio_vs_largest_chain_share": 0.021783218006599443
+  }
 }

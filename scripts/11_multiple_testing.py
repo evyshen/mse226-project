@@ -1,12 +1,17 @@
-"""Section 3(d): multiple-testing corrections for the development-data p-values (HC3) from 3(a).
+"""Section 3(d): multiple-testing corrections for the frozen spec's HC3 p-values. Dev data results only.
 
-Bonferroni (controls the chance of any false positive) and Benjamini-Hochberg (controls the expected
-share of false positives among the coefficients called significant), alpha = 0.05, for two families:
-  A: the 14 substantive coefficients (state indicators are controls, not hypotheses)
-  B: every coefficient except the intercept (65)
-Writes results/inference/multiple_testing.csv and results/inference/multiple_testing_summary.json.
+Input: results/inference/dev_coefficients.csv (Evy, scripts/08_inference_dev.py), column p_hc3.
+Corrections: Bonferroni and Benjamini-Hochberg at alpha = 0.05 (statsmodels multipletests,
+methods "bonferroni" and "fdr_bh").
+
+Families (each corrected separately):
+  A  substantive coefficients only: the 9 numeric terms + ownership (2), chain, ownership change, urban.
+     State indicators are controls for inspector strictness, not hypotheses, so they are excluded.
+  B  every coefficient except the intercept (substantive + 51 state indicators).
+
+Output: results/inference/multiple_testing.csv, long format, one row per (family, term):
+  family, m, term, p_raw, p_adj_bonferroni, p_adj_bh, sig_raw, sig_bonferroni, sig_bh
 """
-import json
 import sys
 from pathlib import Path
 
@@ -14,24 +19,38 @@ import pandas as pd
 from statsmodels.stats.multitest import multipletests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.config import RESULTS_DIR   # noqa: E402
-
-ALPHA = 0.05
+from src.config import RESULTS_DIR      # noqa: E402
+from src.inference import ALPHA         # noqa: E402
 
 if __name__ == "__main__":
-    dev = pd.read_csv(RESULTS_DIR / "inference" / "dev_coefficients.csv", index_col="term").drop(index="const")
-    families = {"A_substantive": dev[~dev.index.str.startswith("state_")], "B_all": dev}
-    rows, summary = [], {}
+    out = RESULTS_DIR / "inference"
+    dev = pd.read_csv(out / "dev_coefficients.csv")
+    dev = dev[dev.term != "const"]
+    families = {
+        "A_substantive": dev[~dev.term.str.startswith("state_")],
+        "B_all_but_intercept": dev,
+    }
+    rows = []
     for fam, d in families.items():
-        p = d["p_hc3"]
-        bonf = multipletests(p, alpha=ALPHA, method="bonferroni")[0]
-        bh = multipletests(p, alpha=ALPHA, method="fdr_bh")[0]
-        for term, pv, s0, s1, s2 in zip(d.index, p, p < ALPHA, bonf, bh):
-            rows.append({"family": fam, "term": term, "p_hc3": pv, "sig_raw": s0, "sig_bonferroni": s1, "sig_bh": s2})
-        summary[fam] = {"m": int(len(d)), "bonferroni_threshold": ALPHA / len(d), "n_sig_raw": int((p < ALPHA).sum()),
-                        "n_sig_bonferroni": int(bonf.sum()), "n_sig_bh": int(bh.sum()),
-                        "lost_under_bonferroni": [t for t, a, b in zip(d.index, p < ALPHA, bonf) if a and not b],
-                        "lost_under_bh": [t for t, a, b in zip(d.index, p < ALPHA, bh) if a and not b]}
-    pd.DataFrame(rows).to_csv(RESULTS_DIR / "inference" / "multiple_testing.csv", index=False)
-    (RESULTS_DIR / "inference" / "multiple_testing_summary.json").write_text(json.dumps(summary, indent=2))
-    print(json.dumps(summary, indent=2))
+        p = d.p_hc3.to_numpy()
+        rej_b, padj_b, _, _ = multipletests(p, alpha=ALPHA, method="bonferroni")
+        rej_h, padj_h, _, _ = multipletests(p, alpha=ALPHA, method="fdr_bh")
+        rows.append(pd.DataFrame({
+            "family": fam, "m": len(d), "term": d.term.to_numpy(), "p_raw": p,
+            "p_adj_bonferroni": padj_b, "p_adj_bh": padj_h,
+            "sig_raw": p < ALPHA, "sig_bonferroni": rej_b, "sig_bh": rej_h,
+        }))
+    res = pd.concat(rows, ignore_index=True)
+    res.to_csv(out / "multiple_testing.csv", index=False)
+
+    summ = res.groupby("family").agg(m=("m", "first"), sig_raw=("sig_raw", "sum"),
+                                     sig_bonferroni=("sig_bonferroni", "sum"), sig_bh=("sig_bh", "sum"))
+    summ["bonferroni_threshold"] = ALPHA / summ.m
+    summ.to_csv(out / "multiple_testing_summary.csv")
+    print(summ.to_string())
+    lost = res[res.sig_raw & ~(res.sig_bonferroni & res.sig_bh)]
+    print("\nSignificant raw but not after a correction:")
+    print(lost[["family", "term", "p_raw", "sig_bonferroni", "sig_bh"]].to_string(index=False))
+    pd.set_option("display.width", 200)
+    print("\nFamily A:")
+    print(res[res.family == "A_substantive"].drop(columns=["family", "m"]).to_string(index=False))

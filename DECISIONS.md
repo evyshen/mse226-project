@@ -133,3 +133,16 @@ Chosen on development data only, before any holdout regression. Code: `src/infer
 | I4 | Complete cases on the spec columns: n = 9,580 of 11,717 (81.8%) | Median imputation plus indicators (as in Part 1) | Imputed values understate uncertainty. Caveat: kept rows are 75.5% for-profit vs 66.0% of dropped rows; mean outcome is similar (9.15 vs 9.27). |
 | I5 | HC3 robust SEs, alpha = 0.05 two-sided | Conventional SEs | L9: "always use robust standard errors." HC3 SEs average 1.20x conventional for the non-state terms. Occupancy is significant with conventional SEs (SE 0.29) but not with HC3 (SE 0.81). |
 | I6 | Practical size: 25th->75th percentile change for numeric terms, 0->1 for indicators | 1 SD | Percentiles are robust to the skewed variables (prior deficiencies, turnover) and easy to explain to the agency. Emily's 4(a) uses the same convention. |
+
+## Part 2: 3(c)-(d) choices (Alex, confirmed 2026-12-01)
+
+- **Scripts:** Alex's `scripts/10_bootstrap.py` and `11_multiple_testing.py` replace Evy's fallback versions. Rerun from
+  a clean copy, they reproduce Alex's CSVs exactly. Coefficients not identified in a resample (states with 1-2
+  facilities, e.g. PR) are recorded as missing for that draw, not discarded or set to zero.
+- **Interval reported to the agency:** HC3. The case bootstrap reproduces it (median width ratio 1.00). The block-by-chain
+  bootstrap is only about 4% wider (up to 18% for nursing turnover), so chain correlation changes little.
+- **Occupancy:** one development facility records 11.7 residents per bed (median 0.86). Dropping it moves the coefficient
+  from 1.16 to 0.37. This record explains occupancy's skewed bootstrap distribution and its conventional-vs-HC3 gap. We
+  report occupancy's percentile interval and don't interpret it. The frozen spec is unchanged.
+- **Multiple testing:** family A (14 substantive terms) is the count of claims. BH for screening, Bonferroni for a single
+  high-stakes claim. All 8 findings survive both.

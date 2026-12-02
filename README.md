@@ -40,15 +40,15 @@ python scripts/08_inference_dev.py           # Section 3(a), frozen spec in src/
 python scripts/09_inference_holdout.py       # Section 3(b) (Emily; needs data/holdout.csv)
 python scripts/10_bootstrap.py               # Section 3(c) (Alex)
 python scripts/11_multiple_testing.py        # Section 3(d) (Alex)
-python scripts/12_figures_part2.py           # Figure 2 (Alex)
-python scripts/13_section4_ownership_facts.py  # Section 4(c) ownership-change facts (Emily). Every Section 4 number must come from this script
+python scripts/12_figures_part2.py           # Figure 1 data (drawn in LaTeX); 12b_figure_pdf_alex.py makes a PDF version
+python scripts/13_ownership_change_profile.py  # Section 4(c) ownership-change facts (Emily). Every Section 4 number must come from this script
 ```
 
 **Before submitting, check the code:** every script above exists in `scripts/` and runs from a clean clone. Every number
 in the report traces to a CSV one of them writes. **Script 13 in particular**: Section 4(c)'s figures (44 facilities
 changed owners; 20 inspected before the 12-month window; prior deficiencies 15.2 vs 12.6; occupancy 72% vs 81%;
-nurse hours 3.65 vs 3.91; 98% vs 74% for-profit) must come from `scripts/13_section4_ownership_facts.py`, not from a
-notebook or chat.
+nurse hours 3.65 vs 3.91; 98% vs 74% for-profit) must come from `scripts/13_ownership_change_profile.py` (writes
+`results/inference/ownership_change_profile.csv`), not from a notebook or chat.
 
 Expected output: 14,686 raw rows, 11,748 dev, 2,938 holdout, seed 226, and a holdout ID fingerprint matching the one in the script.
 
